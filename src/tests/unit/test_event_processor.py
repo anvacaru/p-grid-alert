@@ -102,6 +102,12 @@ EXTRACT_ALL_EVENTS_TEST_DATA: Final = [
         'Principala',
         [],
     ),
+    (
+        'no-scheduled-outages',
+        'Programul Întreruperilor\nNu exista întreruperi programate.\n',
+        'Principala',
+        [],
+    ),
 ]
 
 

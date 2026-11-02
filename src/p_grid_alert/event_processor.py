@@ -5,6 +5,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from p_grid_alert.datetime_helpers import parse_clock, parse_event_date
@@ -60,7 +61,7 @@ def extract_all_events(text: str, street: str) -> list[OutageEvent]:
     """
     street_key = _fold(street)
     date_starts = [m.start() for m in re.finditer(RE_DATE_PATTERN, text)]
-    row_bounds = zip(date_starts, date_starts[1:] + [len(text)], strict=True)
+    row_bounds = pairwise(date_starts + [len(text)])
     rows = [text[start:end].strip() for start, end in row_bounds]
     return [_parse_row(row) for row in rows if street_key in _fold(row)]
 
