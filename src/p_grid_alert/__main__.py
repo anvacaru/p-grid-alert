@@ -42,7 +42,7 @@ def main() -> None:
     failed = 0
     for url in pdf_urls:
         try:
-            process_url(url, config.street, config.email)
+            process_url(url, config.street, config.locality, config.email)
         except Exception:
             _LOGGER.exception(f'Failed to process {url}')
             failed += 1

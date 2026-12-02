@@ -24,6 +24,7 @@ All settings are required and are read from the environment or from a `.env` fil
 | `P_GRID_TARGET_URL`    | Page that links the weekly outage PDFs                   |
 | `P_GRID_TARGET_DOMAIN` | Host the PDF links must point to                         |
 | `P_GRID_STREET`        | Street to look for (case and diacritics are ignored)     |
+| `P_GRID_LOCALITY`      | Locality of the street, as in the `Localitatea` column   |
 | `P_GRID_EMAIL_TO`      | Comma-separated recipient addresses                      |
 | `P_GRID_SMTP_SERVER`   | SMTP host (STARTTLS is used)                             |
 | `P_GRID_SMTP_PORT`     | SMTP port                                                |

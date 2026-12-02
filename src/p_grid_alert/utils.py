@@ -32,6 +32,7 @@ class Config:
     target_domain: str
     target_url: str
     street: str
+    locality: str
     email: EmailConfig
 
 
@@ -55,6 +56,7 @@ def load_config() -> Config:
         target_domain=_get_required_env('P_GRID_TARGET_DOMAIN'),
         target_url=_get_required_env('P_GRID_TARGET_URL'),
         street=_get_required_env('P_GRID_STREET'),
+        locality=_get_required_env('P_GRID_LOCALITY'),
         email=EmailConfig(
             recipients=recipients,
             smtp_server=_get_required_env('P_GRID_SMTP_SERVER'),

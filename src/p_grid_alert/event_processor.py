@@ -26,16 +26,16 @@ class OutageEvent:
     excerpt: str
 
 
-def process_url(url: str, street: str, email: EmailConfig) -> None:
+def process_url(url: str, street: str, locality: str, email: EmailConfig) -> None:
     pdf_id = url.split('?')[0].split('/')[-1]
 
     _LOGGER.info(f'Processing: {pdf_id} file.')
     text = extract_text(url)
 
-    all_events = extract_all_events(text, street)
+    all_events = extract_all_events(text, street, locality)
 
     if not all_events:
-        _LOGGER.info(f'✓ No outages for {street}')
+        _LOGGER.info(f'✓ No outages for {street}, {locality}')
         return
 
     now = datetime.now()
@@ -49,21 +49,29 @@ def process_url(url: str, street: str, email: EmailConfig) -> None:
     for event in future_events:
         _LOGGER.warning(f'  - {event.day} at {event.hours}')
 
-    send_alert(street, url, future_events, email)
+    try:
+        send_alert(street, url, future_events, email)
+    except OSError as err:  # smtplib.SMTPException and socket errors are both OSError
+        _LOGGER.warning(f'Could not send alert for {pdf_id}: {type(err).__name__}: {err}')
 
 
-def extract_all_events(text: str, street: str) -> list[OutageEvent]:
-    """Return one event per schedule row that mentions `street`.
+def extract_all_events(text: str, street: str, locality: str) -> list[OutageEvent]:
+    """Return one event per schedule row in `locality` that mentions `street`.
 
     The PDF lists one outage per row: 'Day, DD.MM.YYYY Locality Streets HH:MM - HH:MM',
     so a row spans from one date to the next. Text before the first date is not a row.
     Matching ignores case and diacritics.
     """
     street_key = _fold(street)
+    locality_words = _words(locality)
     date_starts = [m.start() for m in re.finditer(RE_DATE_PATTERN, text)]
     row_bounds = pairwise(date_starts + [len(text)])
     rows = [text[start:end].strip() for start, end in row_bounds]
-    return [_parse_row(row) for row in rows if street_key in _fold(row)]
+    return [
+        _parse_row(row)
+        for row in rows
+        if _is_in_locality(row, locality_words) and street_key in _fold(row)
+    ]
 
 
 def is_event_in_future(event: OutageEvent, now: datetime) -> bool:
@@ -91,6 +99,16 @@ def outage_end(event: OutageEvent) -> datetime | None:
     return event_date + end
 
 
+def _is_in_locality(row: str, locality_words: list[str]) -> bool:
+    """Whether the row's locality column, the words right after the date, is the locality.
+
+    shortcut: the extracted text has no column boundaries, so 'Baru' also matches a
+    'Baru Mare' row; telling them apart needs layout-aware PDF extraction.
+    """
+    after_date = re.sub(RE_DATE_PATTERN, '', row, count=1)
+    return _words(after_date)[: len(locality_words)] == locality_words
+
+
 def _parse_row(row: str) -> OutageEvent:
     day_match = re.match(RE_DATE_PATTERN, row)
     assert day_match is not None, 'rows start at a date by construction'
@@ -100,6 +118,11 @@ def _parse_row(row: str) -> OutageEvent:
         hours=f'{time_match.group(1)} - {time_match.group(2)}' if time_match else None,
         excerpt=row,
     )
+
+
+def _words(text: str) -> list[str]:
+    """Folded words without punctuation, so 'București, Sector 6' matches 'bucuresti'."""
+    return re.findall(r'\w+', _fold(text))
 
 
 def _fold(text: str) -> str:
